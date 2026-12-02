@@ -12,6 +12,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -20,6 +21,12 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.Entry;
+import com.github.mikephil.charting.data.LineData;
+import com.github.mikephil.charting.data.LineDataSet;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.navigation.NavigationView;
 
@@ -43,6 +50,7 @@ public class activityDataShowing extends AppCompatActivity {
 
     private MatchHistoryAdapter adapter;
     private TextView avgAutoText, avgTeleopText, avgPassingText, climbRateText;
+    private LineChart scoringChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,10 +96,22 @@ public class activityDataShowing extends AppCompatActivity {
         avgTeleopText = findViewById(R.id.avg_teleop_scored);
         avgPassingText = findViewById(R.id.avg_passing);
         climbRateText = findViewById(R.id.climb_success_rate);
+        scoringChart = findViewById(R.id.scoring_line_chart);
 
         // Data Lifecycle: Load -> Setup UI
+        setupCharts();
         loadLocalData();
         setupDashboard();
+    }
+
+    private void setupCharts() {
+        // Configure visual styles for MPAndroidChart components (done once; data comes later)
+        scoringChart.getDescription().setEnabled(false);
+        scoringChart.setDrawGridBackground(false);
+        scoringChart.getAxisRight().setEnabled(false);
+        scoringChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
+        scoringChart.getLegend().setEnabled(false);
+        scoringChart.setNoDataText("Select a team to view scoring trend");
     }
 
     /**
@@ -225,7 +245,41 @@ public class activityDataShowing extends AppCompatActivity {
         avgPassingText.setText(String.format(Locale.getDefault(), "%.1f", avgPassing));
         climbRateText.setText(String.format(Locale.getDefault(), "%.0f%%", climbRate));
 
+        updateTrendChart(teamMatches);
         adapter.updateData(teamMatches);
+    }
+
+    /**
+     * Updates the scoring trend line chart with the robot's match-by-match total score.
+     */
+    private void updateTrendChart(List<MatchData> teamMatches) {
+        List<Entry> entries = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+
+        // x = position in the (sorted) list, y = total points; the label shows the real match number
+        for (int i = 0; i < teamMatches.size(); i++) {
+            MatchData m = teamMatches.get(i);
+            entries.add(new Entry(i, (float) m.getTotalScore()));
+            labels.add("M" + m.matchNum);
+        }
+
+        LineDataSet dataSet = new LineDataSet(entries, "Total Score");
+        dataSet.setColor(ContextCompat.getColor(this, R.color.aztech_blue));
+        dataSet.setCircleColor(ContextCompat.getColor(this, R.color.aztech_yellow));
+        dataSet.setLineWidth(3f);
+        dataSet.setCircleRadius(5f);
+        dataSet.setDrawCircleHole(true);
+        dataSet.setValueTextSize(10f);
+        dataSet.setDrawFilled(true);
+        dataSet.setFillColor(ContextCompat.getColor(this, R.color.aztech_blue_accent));
+        dataSet.setMode(LineDataSet.Mode.CUBIC_BEZIER);
+
+        LineData lineData = new LineData(dataSet);
+        scoringChart.setData(lineData);
+
+        scoringChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        scoringChart.animateX(800);
+        scoringChart.invalidate(); // redraw with the new data
     }
 
     @Override

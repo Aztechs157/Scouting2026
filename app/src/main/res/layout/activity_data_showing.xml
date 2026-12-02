@@ -185,6 +185,37 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
+
+                <!-- 4. TREND GRAPH -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/trend_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="300dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="16dp"
+                    app:cardCornerRadius="8dp"
+                    app:cardElevation="2dp"
+                    app:cardBackgroundColor="@color/aztech_blue_accent">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+                        <TextView
+                            android:id="@+id/trend_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Scoring Trend"
+                            android:textStyle="bold"
+                            android:textColor="@color/aztech_blue"
+                            android:layout_marginBottom="8dp"/>
+
+                        <com.github.mikephil.charting.charts.LineChart
+                            android:id="@+id/scoring_line_chart"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
                 <!-- 5. MATCH HISTORY -->
                 <TextView
                     android:id="@+id/history_label"
