@@ -209,27 +209,23 @@ public class activityAfterMatch extends AppCompatActivity {
                 String fileName = "match_scouting_"+ competitionLocation + "_" + teamNumber + "_" + matchNumber + ".csv";
                 Log.d("File Name: ", fileName);
 
-                try {
-                    File file = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), fileName);
-                    if (!file.exists()) {
-                        file.createNewFile();
-                    }
+                // Pre + Auto + Tele + Post = 29 columns on one line
+                String matchLine = preMatchSaveString + autoSaveString + teleOpSaveString + postMatchInfo;
 
-                    FileWriter fw = new FileWriter(file.getAbsoluteFile());
-                    BufferedWriter bw = new BufferedWriter(fw);
+                // Save two copies:
+                // 1. The app's own folder (Android/data/<our package>/files/Documents). The app can always
+                //    read and write it, with no permission, on every Android version. The Data Hub reads it.
+                // 2. The public Documents folder, where people find the files over USB.
+                boolean savedToApp = saveCsv(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), fileName, matchLine);
+                boolean savedToPublic = saveCsv(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), fileName, matchLine);
 
-                    // Final write: Pre + Auto + Tele + Post = 29 columns on one line
-                    bw.write(preMatchSaveString);
-                    bw.write(autoSaveString);
-                    bw.write(teleOpSaveString);
-                    bw.write(postMatchInfo);
-                    bw.flush();
-                    bw.close();
+                if (savedToApp && savedToPublic) {
                     Toast.makeText(this, "File " + fileName + " Saved", Toast.LENGTH_SHORT).show();
-                } catch (IOException e) {
-                    // Log.getStackTraceString(e) only *returns* a String; it never printed anything.
-                    // Log.e(tag, message, throwable) actually writes the error + stack trace to Logcat.
-                    Log.e("activityAfterMatch", "File save failed", e);
+                } else if (savedToApp || savedToPublic) {
+                    String where = savedToApp ? "the app folder" : "Documents";
+                    Toast.makeText(this, "File " + fileName + " saved, but only to " + where, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, "SAVE FAILED for " + fileName + ". Tell a lead!", Toast.LENGTH_LONG).show();
                 }
                 Intent i = new Intent(this, ActivityCompetitionSelection.class);
                 i.putExtra("scoutName", scoutName);
@@ -241,5 +237,23 @@ public class activityAfterMatch extends AppCompatActivity {
                 unfilledMessage.show();
             }
         });
+    }
+
+    /**
+     * Writes one match as a single line to folder/fileName, replacing any old copy.
+     * Returns whether it worked. It never throws, so one failed copy can't stop the other.
+     */
+    private boolean saveCsv(File folder, String fileName, String matchLine) {
+        if (folder == null) return false; // getExternalFilesDir returns null if storage isn't available
+        folder.mkdirs(); // create the folder if it isn't there yet
+        // try-with-resources closes (and so flushes) the writer, even if write() throws
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File(folder, fileName)))) {
+            bw.write(matchLine);
+            return true;
+        } catch (IOException e) {
+            // Log.e(tag, message, throwable) writes the error and its stack trace to Logcat
+            Log.e("activityAfterMatch", "Save to " + folder + " failed", e);
+            return false;
+        }
     }
 }
