@@ -172,6 +172,23 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
+        <!-- The selected team's total score in each match, as a line chart -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Scoring Trend"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <com.github.mikephil.charting.charts.LineChart
+            android:id="@+id/scoring_line_chart"
+            android:layout_width="match_parent"
+            android:layout_height="250dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/white"
+            android:padding="8dp" />
+
         <!-- The selected team's matches, one row each (rows come from item_match_history.xml) -->
         <TextView
             android:layout_width="match_parent"
