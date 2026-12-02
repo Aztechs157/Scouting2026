@@ -36,6 +36,10 @@
             android:name=".activityPreMatch"
             android:exported="false" >
         </activity>
+        <activity
+            android:name=".activityDataShowing"
+            android:label="Data Hub"
+            android:exported="false" />
     </application>
 
 </manifest>
