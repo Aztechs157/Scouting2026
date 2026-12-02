@@ -4,8 +4,12 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
+import android.widget.Button;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -21,8 +25,12 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.github.mikephil.charting.charts.HorizontalBarChart;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
@@ -34,23 +42,35 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Activity for the Data Hub Dashboard.
- * Reads every match CSV on the tablet and lets you look up one team's averages and match history.
+ * Reads every match CSV on the tablet: a leaderboard of top teams, plus one team's averages,
+ * scoring trend and match history.
  */
 public class activityDataShowing extends AppCompatActivity {
 
     private final List<MatchData> allMatches = new ArrayList<>();
     private final Set<String> teamNumbers = new HashSet<>();
+    private final Set<String> competitions = new HashSet<>();
 
     private MatchHistoryAdapter adapter;
     private TextView avgAutoText, avgTeleopText, avgPassingText, climbRateText;
     private LineChart scoringChart;
+    private HorizontalBarChart leaderboardChart;
+    private Spinner compFilterSpinner, metricSpinner;
+    private TextView leaderboardPageText;
+
+    private int leaderboardPage = 0;
+    private static final int PAGE_SIZE = 5;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -97,11 +117,31 @@ public class activityDataShowing extends AppCompatActivity {
         avgPassingText = findViewById(R.id.avg_passing);
         climbRateText = findViewById(R.id.climb_success_rate);
         scoringChart = findViewById(R.id.scoring_line_chart);
+        leaderboardChart = findViewById(R.id.leaderboard_bar_chart);
+        compFilterSpinner = findViewById(R.id.comp_filter_spinner);
+        metricSpinner = findViewById(R.id.leaderboard_metric_spinner);
+        leaderboardPageText = findViewById(R.id.leaderboard_page_text);
 
-        // Data Lifecycle: Load -> Setup UI
+        // Leaderboard Pagination
+        Button prevButton = findViewById(R.id.prev_leaderboard_button);
+        Button nextButton = findViewById(R.id.next_leaderboard_button);
+        prevButton.setOnClickListener(v -> {
+            if (leaderboardPage > 0) {
+                leaderboardPage--;
+                refreshLeaderboard();
+            }
+        });
+        nextButton.setOnClickListener(v -> {
+            leaderboardPage++;
+            refreshLeaderboard(); // steps back again if there is no next page
+        });
+
+        // Data Lifecycle: Load -> Setup UI -> Filter
         setupCharts();
         loadLocalData();
         setupDashboard();
+        setupCompSpinner();   // selecting the first item of each spinner draws the leaderboard
+        setupMetricSpinner();
     }
 
     private void setupCharts() {
@@ -112,6 +152,22 @@ public class activityDataShowing extends AppCompatActivity {
         scoringChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
         scoringChart.getLegend().setEnabled(false);
         scoringChart.setNoDataText("Select a team to view scoring trend");
+
+        leaderboardChart.getDescription().setEnabled(false);
+        leaderboardChart.setDrawGridBackground(false);
+        leaderboardChart.getAxisRight().setEnabled(false);
+        leaderboardChart.getAxisLeft().setAxisMinimum(0f);
+
+        // In a HorizontalBarChart the "X" axis runs down the left side: one label per bar
+        XAxis leaderX = leaderboardChart.getXAxis();
+        leaderX.setPosition(XAxis.XAxisPosition.BOTTOM);
+        leaderX.setDrawGridLines(false);
+        leaderX.setGranularity(1f);
+        leaderX.setLabelCount(5);
+
+        leaderboardChart.setExtraOffsets(0, 0, 40, 0); // room for the value text past the longest bar
+        leaderboardChart.getLegend().setEnabled(false);
+        leaderboardChart.setFitBars(true);
     }
 
     /**
@@ -135,6 +191,9 @@ public class activityDataShowing extends AppCompatActivity {
                     if (match.teamNum != null && !match.teamNum.isEmpty()) {
                         allMatches.add(match);
                         teamNumbers.add(match.teamNum);
+                        if (match.competition != null && !match.competition.isEmpty()) {
+                            competitions.add(match.competition);
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -196,6 +255,132 @@ public class activityDataShowing extends AppCompatActivity {
                 .setMessage(details.toString())
                 .setPositiveButton("Close", null)
                 .show();
+    }
+
+    private void setupCompSpinner() {
+        List<String> compList = new ArrayList<>();
+        compList.add("All Competitions");
+        compList.addAll(competitions);
+
+        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, compList);
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        compFilterSpinner.setAdapter(spinnerAdapter);
+
+        compFilterSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                leaderboardPage = 0; // a new filter starts back at rank 1
+                refreshLeaderboard();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
+    private void setupMetricSpinner() {
+        String[] metrics = {"Total Score", "Auto Fuel", "Tele Fuel", "Passing", "Accuracy %"};
+        ArrayAdapter<String> metricAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, metrics);
+        metricAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        metricSpinner.setAdapter(metricAdapter);
+
+        metricSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                leaderboardPage = 0;
+                refreshLeaderboard();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
+    private void refreshLeaderboard() {
+        String comp = (String) compFilterSpinner.getSelectedItem();
+        String metric = (String) metricSpinner.getSelectedItem();
+        if (comp == null || metric == null) return; // a spinner isn't set up yet
+        displayTopTeams(comp.equals("All Competitions") ? null : comp, metric);
+    }
+
+    /**
+     * Calculates and displays one page of top teams based on the selected metric and competition filter.
+     */
+    private void displayTopTeams(String competitionFilter, String metric) {
+        // 1. Group: team number -> list of that team's values for the chosen metric
+        Map<String, List<Double>> teamValues = new HashMap<>();
+        for (MatchData m : allMatches) {
+            if (competitionFilter == null || m.competition.equals(competitionFilter)) {
+                double val = 0;
+                switch (metric) {
+                    case "Total Score": val = m.getTotalScore(); break;
+                    case "Auto Fuel": val = m.autoScored; break;
+                    case "Tele Fuel": val = m.teleopScored; break;
+                    case "Passing": val = (m.autoPassed + m.teleopPassed); break;
+                    case "Accuracy %":
+                        // Simplified accuracy metric for leaderboard
+                        val = m.getCalculatedTeleopScoredWhole() / Math.max(1.0, m.teleopScored) * 100;
+                        break;
+                }
+                teamValues.computeIfAbsent(m.teamNum, k -> new ArrayList<>()).add(val);
+            }
+        }
+
+        // 2. Average each team's list, then 3. sort highest first
+        List<Map.Entry<String, Double>> sortedValues = teamValues.entrySet().stream()
+                .map(entry -> {
+                    double avg = entry.getValue().stream().mapToDouble(d -> d).average().orElse(0.0);
+                    return new HashMap.SimpleEntry<>(entry.getKey(), avg);
+                })
+                .sorted((e1, e2) -> Double.compare(e2.getValue(), e1.getValue()))
+                .collect(Collectors.toList());
+
+        // 4. Cut out one page of PAGE_SIZE teams
+        int start = leaderboardPage * PAGE_SIZE;
+        if (start >= sortedValues.size()) {
+            if (leaderboardPage > 0) {
+                leaderboardPage--; // pressed Next on the last page: undo and keep showing it
+                return;
+            }
+            leaderboardChart.clear();
+            leaderboardChart.setNoDataText("No data for selection");
+            leaderboardPageText.setText("No Data");
+            return;
+        }
+
+        int end = Math.min(start + PAGE_SIZE, sortedValues.size());
+        List<Map.Entry<String, Double>> pageValues = sortedValues.subList(start, end);
+
+        leaderboardPageText.setText(String.format(Locale.getDefault(), "Rank %d-%d", start + 1, end));
+        updateLeaderboardChart(pageValues, metric, start);
+    }
+
+    private void updateLeaderboardChart(List<Map.Entry<String, Double>> data, String metricLabel, int startRank) {
+        List<BarEntry> entries = new ArrayList<>();
+        List<String> teamLabels = new ArrayList<>();
+
+        // Reverse for Horizontal Chart display (bar 0 is drawn at the bottom, and we want #1 on top)
+        List<Map.Entry<String, Double>> displayData = new ArrayList<>(data);
+        Collections.reverse(displayData);
+
+        for (int i = 0; i < displayData.size(); i++) {
+            Map.Entry<String, Double> entry = displayData.get(i);
+            entries.add(new BarEntry(i, entry.getValue().floatValue()));
+            int rank = startRank + displayData.size() - i;
+            teamLabels.add("#" + rank + " Team " + entry.getKey());
+        }
+
+        BarDataSet dataSet = new BarDataSet(entries, metricLabel);
+        dataSet.setColor(ContextCompat.getColor(this, R.color.aztech_blue));
+        dataSet.setValueTextSize(10f);
+
+        BarData barData = new BarData(dataSet);
+        leaderboardChart.setData(barData);
+        leaderboardChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(teamLabels));
+        leaderboardChart.animateY(800);
+        leaderboardChart.invalidate();
     }
 
     /**

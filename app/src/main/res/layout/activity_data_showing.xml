@@ -38,6 +38,94 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- 1. TOP TEAMS SECTION -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="16dp"
+                    app:cardCornerRadius="8dp"
+                    app:cardElevation="2dp"
+                    app:cardBackgroundColor="@color/aztech_blue_accent">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Leaderboard"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="@color/aztech_blue"
+                            android:gravity="center"
+                            android:layout_marginBottom="12dp"/>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:layout_marginBottom="12dp">
+
+                            <Spinner
+                                android:id="@+id/leaderboard_metric_spinner"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="44dp"/>
+
+                            <View
+                                android:layout_width="8dp"
+                                android:layout_height="0dp"/>
+
+                            <Spinner
+                                android:id="@+id/comp_filter_spinner"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="44dp"/>
+                        </LinearLayout>
+
+                        <com.github.mikephil.charting.charts.HorizontalBarChart
+                            android:id="@+id/leaderboard_bar_chart"
+                            android:layout_width="match_parent"
+                            android:layout_height="250dp"
+                            android:layout_marginBottom="8dp"/>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center">
+
+                            <Button
+                                android:id="@+id/prev_leaderboard_button"
+                                style="@style/Widget.MaterialComponents.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="← Prev"/>
+
+                            <TextView
+                                android:id="@+id/leaderboard_page_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Rank 1-5"
+                                android:layout_marginHorizontal="16dp"
+                                android:textStyle="bold"/>
+
+                            <Button
+                                android:id="@+id/next_leaderboard_button"
+                                style="@style/Widget.MaterialComponents.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Next →"/>
+                        </LinearLayout>
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- 2. SEARCH SECTION -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/team_search_layout"
@@ -216,6 +304,7 @@
                             android:layout_height="match_parent"/>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
                 <!-- 5. MATCH HISTORY -->
                 <TextView
                     android:id="@+id/history_label"
