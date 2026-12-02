@@ -16,8 +16,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.github.mikephil.charting.charts.HorizontalBarChart;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
@@ -28,14 +32,16 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The Data Hub: reads every match file on the tablet and shows one team's averages,
- * scoring trend and matches.
+ * The Data Hub: reads every match file on the tablet and shows the top 5 teams, plus one
+ * team's averages, scoring trend and matches.
  */
 public class activityDataShowing extends AppCompatActivity {
 
@@ -45,6 +51,7 @@ public class activityDataShowing extends AppCompatActivity {
     private TextView avgAutoText, avgTeleopText, avgPassingText, climbRateText;
     private MatchHistoryAdapter historyAdapter;
     private LineChart scoringChart;
+    private HorizontalBarChart leaderboardChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +77,8 @@ public class activityDataShowing extends AppCompatActivity {
         setupTeamSearch();
         setupMatchList();
         setupTrendChart();
+        setupLeaderboard();
+        showLeaderboard();
     }
 
     /**
@@ -137,6 +146,71 @@ public class activityDataShowing extends AppCompatActivity {
         XAxis xAxis = scoringChart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setGranularity(1f); // one label per match, never in between
+    }
+
+    /**
+     * Styles the leaderboard chart once. showLeaderboard() fills it.
+     */
+    private void setupLeaderboard() {
+        leaderboardChart = findViewById(R.id.leaderboard_bar_chart);
+        leaderboardChart.setNoDataText("No matches loaded yet");
+        leaderboardChart.getDescription().setEnabled(false);
+        leaderboardChart.getLegend().setEnabled(false);
+        leaderboardChart.getAxisRight().setEnabled(false);
+        leaderboardChart.getAxisLeft().setAxisMinimum(0f);
+        leaderboardChart.setExtraOffsets(0f, 0f, 40f, 0f); // room for the number past the longest bar
+
+        // In a HorizontalBarChart the X axis is the one down the left side, one label per bar
+        XAxis teamAxis = leaderboardChart.getXAxis();
+        teamAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        teamAxis.setDrawGridLines(false);
+        teamAxis.setGranularity(1f);
+    }
+
+    /**
+     * Averages every team's total score and draws the 5 best, #1 at the top.
+     */
+    private void showLeaderboard() {
+        // 1. Add up each team's total score, and count its matches
+        Map<String, Double> scoreSums = new HashMap<>();
+        Map<String, Integer> matchCounts = new HashMap<>();
+        for (MatchData m : allMatches) {
+            scoreSums.put(m.teamNum, scoreSums.getOrDefault(m.teamNum, 0.0) + m.getTotalScore());
+            matchCounts.put(m.teamNum, matchCounts.getOrDefault(m.teamNum, 0) + 1);
+        }
+
+        // 2. Divide to get each team's average
+        Map<String, Double> averages = new HashMap<>();
+        for (String team : scoreSums.keySet()) {
+            averages.put(team, scoreSums.get(team) / matchCounts.get(team));
+        }
+
+        // 3. Sort the teams, highest average first
+        List<String> ranked = new ArrayList<>(averages.keySet());
+        ranked.sort((a, b) -> Double.compare(averages.get(b), averages.get(a)));
+        if (ranked.isEmpty()) return; // no matches: the chart keeps showing its "no data" text
+
+        // 4. Keep the top 5 (or fewer, if there aren't 5 teams yet)
+        List<String> top = ranked.subList(0, Math.min(5, ranked.size()));
+
+        // 5. One bar per team. A HorizontalBarChart draws bar 0 at the BOTTOM,
+        //    so add them from last place up to first place to put #1 on top.
+        List<BarEntry> bars = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = top.size() - 1; i >= 0; i--) {
+            String team = top.get(i);
+            bars.add(new BarEntry(bars.size(), averages.get(team).floatValue()));
+            labels.add("#" + (i + 1) + " Team " + team);
+        }
+
+        BarDataSet barSet = new BarDataSet(bars, "Average Total Score");
+        barSet.setColor(ContextCompat.getColor(this, R.color.aztech_blue));
+        barSet.setValueTextSize(12f);
+
+        leaderboardChart.setData(new BarData(barSet));
+        leaderboardChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        leaderboardChart.getXAxis().setLabelCount(labels.size()); // a label on every bar
+        leaderboardChart.invalidate();
     }
 
     /**
