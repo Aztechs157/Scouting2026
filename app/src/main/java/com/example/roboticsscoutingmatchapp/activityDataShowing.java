@@ -39,6 +39,7 @@ import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,7 +47,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The Data Hub: reads every match file on the tablet and shows a leaderboard of teams, plus
+ * The Data Hub: reads every match file the app can see and shows a leaderboard of teams, plus
  * one team's averages, scoring trend and matches.
  */
 public class activityDataShowing extends AppCompatActivity {
@@ -97,29 +98,50 @@ public class activityDataShowing extends AppCompatActivity {
     }
 
     /**
-     * Reads every match_scouting_*.csv in the public Documents folder into allMatches.
+     * Reads every match_scouting_*.csv into allMatches, from the app's own folder and from the
+     * public Documents folder. A match saved in both is read once.
      */
     private void loadLocalData() {
-        File docDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
-        File[] files = docDir.listFiles((dir, name) -> name.startsWith("match_scouting_") && name.endsWith(".csv"));
-        if (files == null) return; // the folder doesn't exist or can't be read
+        File[] folders = {
+                getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS),                         // always readable
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS) // older saves
+        };
+        Set<String> fileNamesRead = new HashSet<>();
 
-        for (File file : files) {
-            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-                String line = reader.readLine(); // each file holds one match on one line
-                if (line == null) continue;      // empty file
+        for (File folder : folders) {
+            if (folder == null) continue; // storage isn't available
+            File[] files = folder.listFiles((dir, name) -> name.startsWith("match_scouting_") && name.endsWith(".csv"));
+            if (files == null) continue;  // the folder doesn't exist or can't be read
 
-                // -1 keeps empty values at the end of the line (see MatchDataTest)
-                MatchData match = new MatchData(line.split(",", -1));
-                if (match.teamNum == null || match.teamNum.isEmpty()) continue; // too few columns
-
-                allMatches.add(match);
-                teamNumbers.add(match.teamNum);
-                competitions.add(match.competition);
-            } catch (Exception e) {
-                // One bad file shouldn't stop the rest from loading
-                Log.e("DataShowing", "Error loading file: " + file.getName(), e);
+            for (File file : files) {
+                if (fileNamesRead.contains(file.getName())) continue; // same match, already read from the other folder
+                if (readMatchFile(file)) {
+                    fileNamesRead.add(file.getName()); // only once it worked, so a bad copy doesn't hide a good one
+                }
             }
+        }
+    }
+
+    /**
+     * Reads one match file and adds it to allMatches. Returns false if the file couldn't be used.
+     */
+    private boolean readMatchFile(File file) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line = reader.readLine(); // each file holds one match on one line
+            if (line == null) return false;  // empty file
+
+            // -1 keeps empty values at the end of the line (see MatchDataTest)
+            MatchData match = new MatchData(line.split(",", -1));
+            if (match.teamNum == null || match.teamNum.isEmpty()) return false; // too few columns
+
+            allMatches.add(match);
+            teamNumbers.add(match.teamNum);
+            competitions.add(match.competition);
+            return true;
+        } catch (Exception e) {
+            // One bad file shouldn't stop the rest from loading
+            Log.e("DataShowing", "Error loading file: " + file.getName(), e);
+            return false;
         }
     }
 
