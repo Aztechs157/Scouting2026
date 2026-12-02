@@ -9,12 +9,19 @@ import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.Entry;
+import com.github.mikephil.charting.data.LineData;
+import com.github.mikephil.charting.data.LineDataSet;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.BufferedReader;
@@ -27,7 +34,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The Data Hub: reads every match file on the tablet and shows one team's averages and matches.
+ * The Data Hub: reads every match file on the tablet and shows one team's averages,
+ * scoring trend and matches.
  */
 public class activityDataShowing extends AppCompatActivity {
 
@@ -36,6 +44,7 @@ public class activityDataShowing extends AppCompatActivity {
 
     private TextView avgAutoText, avgTeleopText, avgPassingText, climbRateText;
     private MatchHistoryAdapter historyAdapter;
+    private LineChart scoringChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +69,7 @@ public class activityDataShowing extends AppCompatActivity {
 
         setupTeamSearch();
         setupMatchList();
+        setupTrendChart();
     }
 
     /**
@@ -114,7 +124,23 @@ public class activityDataShowing extends AppCompatActivity {
     }
 
     /**
-     * Finds every match for one team and shows its averages and match list.
+     * Styles the trend chart once. It has no data until a team is picked (see updateTrendChart).
+     */
+    private void setupTrendChart() {
+        scoringChart = findViewById(R.id.scoring_line_chart);
+        scoringChart.setNoDataText("Pick a team to see its scoring trend");
+        scoringChart.getDescription().setEnabled(false); // no small caption in the corner
+        scoringChart.getLegend().setEnabled(false);      // only one line, so no legend needed
+        scoringChart.getAxisRight().setEnabled(false);   // one Y axis (on the left) is enough
+        scoringChart.getAxisLeft().setAxisMinimum(0f);   // scores start at 0
+        scoringChart.setExtraOffsets(16f, 16f, 16f, 8f); // room so the first/last value labels aren't cut off
+        XAxis xAxis = scoringChart.getXAxis();
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setGranularity(1f); // one label per match, never in between
+    }
+
+    /**
+     * Finds every match for one team and shows its averages, trend and match list.
      */
     private void showTeam(String teamNum) {
         List<MatchData> teamMatches = new ArrayList<>();
@@ -152,6 +178,31 @@ public class activityDataShowing extends AppCompatActivity {
         climbRateText.setText(String.format(Locale.getDefault(), "%.0f%%", 100.0 * climbs / count));
 
         historyAdapter.updateData(teamMatches);
+        updateTrendChart(teamMatches);
+    }
+
+    /**
+     * Draws one point per match: x = the match's place in the sorted list, y = its total score.
+     */
+    private void updateTrendChart(List<MatchData> teamMatches) {
+        List<Entry> points = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < teamMatches.size(); i++) {
+            MatchData m = teamMatches.get(i);
+            points.add(new Entry(i, (float) m.getTotalScore()));
+            labels.add("M" + m.matchNum);
+        }
+
+        LineDataSet line = new LineDataSet(points, "Total Score");
+        line.setColor(ContextCompat.getColor(this, R.color.aztech_blue));
+        line.setCircleColor(ContextCompat.getColor(this, R.color.aztech_blue));
+        line.setLineWidth(3f);
+        line.setCircleRadius(5f);
+        line.setValueTextSize(12f);
+
+        scoringChart.setData(new LineData(line));
+        scoringChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels)); // 0 -> "M3", ...
+        scoringChart.invalidate(); // redraw now
     }
 
     /**
