@@ -153,8 +153,10 @@ public class activityAfterMatch extends AppCompatActivity {
             // Because it's the back button, these values can have no value
             String afterMatchInfo = "";
 
-            afterMatchInfo += u.getData(underTrench) + ",";
+            // Must be the same order the restore code at the top of onCreate reads
+            // (and the same order the Save button writes): overBump first, then underTrench.
             afterMatchInfo += u.getData(overBump) + ",";
+            afterMatchInfo += u.getData(underTrench) + ",";
             afterMatchInfo += u.getData(playedDefense) + ",";
             afterMatchInfo += u.getData(collectedFuel) + ",";
             afterMatchInfo += u.getData(passedFuel) + ",";
@@ -210,30 +212,24 @@ public class activityAfterMatch extends AppCompatActivity {
                 try {
                     File file = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), fileName);
                     if (!file.exists()) {
-                        boolean fileCreated = file.createNewFile();
-                        if(!fileCreated) {
-                            Toast.makeText(this, "File " + fileName + " has not been created", Toast.LENGTH_SHORT).show();
-                            Log.d("File written: ", "File not created");
-                        }else {
-                            Toast.makeText(this, "File " + fileName + " has been created", Toast.LENGTH_SHORT).show();
-                            Log.d("File written: ", "File created");
-                        }
-                    }else{
-                        Log.d("File already existed", "File already existed");
+                        file.createNewFile();
                     }
 
                     FileWriter fw = new FileWriter(file.getAbsoluteFile());
                     BufferedWriter bw = new BufferedWriter(fw);
 
+                    // Final write: Pre + Auto + Tele + Post = 29 columns on one line
                     bw.write(preMatchSaveString);
                     bw.write(autoSaveString);
                     bw.write(teleOpSaveString);
                     bw.write(postMatchInfo);
                     bw.flush();
                     bw.close();
+                    Toast.makeText(this, "File " + fileName + " Saved", Toast.LENGTH_SHORT).show();
                 } catch (IOException e) {
-                    Log.d("Error thrown:", "+==========+Error Thrown+==========+");
-                    Log.getStackTraceString(e);
+                    // Log.getStackTraceString(e) only *returns* a String; it never printed anything.
+                    // Log.e(tag, message, throwable) actually writes the error + stack trace to Logcat.
+                    Log.e("activityAfterMatch", "File save failed", e);
                 }
                 Intent i = new Intent(this, ActivityCompetitionSelection.class);
                 i.putExtra("scoutName", scoutName);
