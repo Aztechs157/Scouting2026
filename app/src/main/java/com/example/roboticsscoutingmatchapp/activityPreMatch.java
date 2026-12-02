@@ -48,7 +48,7 @@ public class activityPreMatch extends AppCompatActivity {
         // Checks for insets changing (screen rotation) -- Auto-generated
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_pre_match);
+        NavDrawer.setContentView(this, R.layout.activity_pre_match); // the layout, plus the side menu
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
