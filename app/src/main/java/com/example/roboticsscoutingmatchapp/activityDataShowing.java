@@ -1,8 +1,11 @@
 package com.example.roboticsscoutingmatchapp;
 
 import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
@@ -11,8 +14,11 @@ import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -40,7 +46,10 @@ import com.google.android.material.navigation.NavigationView;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileReader;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -63,6 +72,8 @@ public class activityDataShowing extends AppCompatActivity {
     private final Set<String> competitions = new HashSet<>();
 
     private MatchHistoryAdapter adapter;
+    private ArrayAdapter<String> teamAdapter;
+    private TextView matchCountText;
     private TextView avgAutoText, avgTeleopText, avgPassingText, climbRateText;
     private LineChart scoringChart;
     private HorizontalBarChart leaderboardChart;
@@ -71,6 +82,14 @@ public class activityDataShowing extends AppCompatActivity {
 
     private int leaderboardPage = 0;
     private static final int PAGE_SIZE = 5;
+
+    /**
+     * Opens Android's file picker (the Storage Access Framework) and lets the user select many files.
+     * Whatever they pick comes back as a List of content:// Uris, which importFiles() copies in.
+     * It must be registered as a field (before onCreate finishes), not inside a click listener.
+     */
+    private final ActivityResultLauncher<String[]> importLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), this::importFiles);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -136,12 +155,101 @@ public class activityDataShowing extends AppCompatActivity {
             refreshLeaderboard(); // steps back again if there is no next page
         });
 
-        // Data Lifecycle: Load -> Setup UI -> Filter
+        // Import: CSVs are picked as "any file" because tablets label .csv files inconsistently
+        // (text/csv, text/comma-separated-values, application/octet-stream...). importFiles() checks the names.
+        matchCountText = findViewById(R.id.match_count_text);
+        Button importButton = findViewById(R.id.import_button);
+        importButton.setOnClickListener(v -> importLauncher.launch(new String[]{"*/*"}));
+
+        // Set up the views once, then fill them with data (reloadData runs again after every import)
         setupCharts();
-        loadLocalData();
         setupDashboard();
-        setupCompSpinner();   // selecting the first item of each spinner draws the leaderboard
         setupMetricSpinner();
+        reloadData();
+    }
+
+    /**
+     * Reads every CSV again and pushes the new data into every view that shows it.
+     */
+    private void reloadData() {
+        loadLocalData();
+
+        matchCountText.setText(String.format(Locale.getDefault(), "%d matches loaded", allMatches.size()));
+
+        teamAdapter.clear();
+        teamAdapter.addAll(teamNumbers);
+
+        setupCompSpinner(); // new competitions may have arrived; selecting item 0 redraws the leaderboard
+
+        // If a team is already showing, redraw it so its new matches appear too
+        AutoCompleteTextView searchView = findViewById(R.id.team_search_view);
+        String shownTeam = searchView.getText().toString().trim();
+        if (teamNumbers.contains(shownTeam)) updateDashboard(shownTeam);
+    }
+
+    /**
+     * Copies each file the user picked into the app-specific Documents folder, then reloads.
+     * We copy instead of reading in place because the picker only lends us access to each file;
+     * once the copy lives in our own folder we can read it on every launch, with no permission.
+     */
+    private void importFiles(List<Uri> uris) {
+        if (uris == null || uris.isEmpty()) return; // the user backed out of the picker
+
+        File destDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+        if (destDir == null) {
+            Toast.makeText(this, "Storage isn't available right now", Toast.LENGTH_LONG).show();
+            return;
+        }
+        destDir.mkdirs();
+
+        int imported = 0;
+        int skipped = 0;
+        for (Uri uri : uris) {
+            String name = getDisplayName(uri);
+            // Only our own match files; the name also tells loadLocalData to read it later.
+            // new File(name).getName() drops any folder part, so a name can't point outside destDir.
+            if (name == null) { skipped++; continue; }
+            name = new File(name).getName();
+            if (!name.startsWith("match_scouting_") || !name.endsWith(".csv")) { skipped++; continue; }
+
+            // try-with-resources closes both streams even if the copy fails halfway
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) { skipped++; continue; }
+                // Same name as a file we already have = same team and match: the import replaces it
+                try (OutputStream out = new FileOutputStream(new File(destDir, name), false)) {
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, n);
+                    }
+                }
+                imported++;
+            } catch (Exception e) {
+                Log.e("DataShowing", "Import failed: " + name, e);
+                skipped++;
+            }
+        }
+
+        String message = "Imported " + imported + " file" + (imported == 1 ? "" : "s");
+        if (skipped > 0) message += ", skipped " + skipped + " (not match_scouting_*.csv)";
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+
+        reloadData();
+    }
+
+    /**
+     * A content:// Uri doesn't contain the file's name; we have to ask the app that owns it.
+     */
+    private String getDisplayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+        } catch (Exception e) {
+            Log.e("DataShowing", "Couldn't read name of " + uri, e);
+        }
+        return null;
     }
 
     private void setupCharts() {
@@ -171,42 +279,66 @@ public class activityDataShowing extends AppCompatActivity {
     }
 
     /**
-     * Scans the public Documents directory for match_scouting_*.csv files.
-     * Parses each file into a MatchData object for aggregation.
+     * Reads match_scouting_*.csv from two folders and counts each filename once:
+     *  1. the app-specific Documents folder: this tablet's matches plus everything imported.
+     *     Always readable, on every Android version, with no permission.
+     *  2. public Documents: on Android 10 and older (with READ_EXTERNAL_STORAGE) this also finds
+     *     files copied in over USB. On Android 11+ it only lists files THIS app created there,
+     *     which is why other tablets' files must come in through "Import CSVs".
      */
     private void loadLocalData() {
-        File docDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
-        File[] files = docDir.listFiles((dir, name) -> name.startsWith("match_scouting_") && name.endsWith(".csv"));
+        allMatches.clear();
+        teamNumbers.clear();
+        competitions.clear();
 
-        if (files == null) return; // folder missing or not readable
+        List<File> directoriesToScan = new ArrayList<>();
 
-        for (File file : files) {
-            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-                String line = br.readLine();
-                if (line != null) {
-                    // split with -1 to preserve empty trailing fields (like comments)
-                    String[] data = line.split(",", -1);
-                    MatchData match = new MatchData(data);
-                    // MatchData leaves teamNum null when the row is too short: skip those files
-                    if (match.teamNum != null && !match.teamNum.isEmpty()) {
-                        allMatches.add(match);
-                        teamNumbers.add(match.teamNum);
-                        if (match.competition != null && !match.competition.isEmpty()) {
-                            competitions.add(match.competition);
+        File appDocDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+        if (appDocDir != null) directoriesToScan.add(appDocDir);
+
+        directoriesToScan.add(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS));
+
+        // Every match is saved in both folders (see activityAfterMatch), so count each filename once
+        Set<String> processedFileNames = new HashSet<>();
+
+        for (File dir : directoriesToScan) {
+            if (!dir.exists() || !dir.isDirectory()) continue;
+
+            File[] files = dir.listFiles((d, name) -> name.startsWith("match_scouting_") && name.endsWith(".csv"));
+            if (files == null) continue;
+
+            for (File file : files) {
+                if (processedFileNames.contains(file.getName())) continue;
+
+                try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+                    String line = br.readLine();
+                    if (line != null) {
+                        // split with -1 to preserve empty trailing fields (like comments)
+                        String[] data = line.split(",", -1);
+                        MatchData match = new MatchData(data);
+                        // MatchData leaves teamNum null when the row is too short: skip those files
+                        if (match.teamNum != null && !match.teamNum.isEmpty()) {
+                            allMatches.add(match);
+                            teamNumbers.add(match.teamNum);
+                            if (match.competition != null && !match.competition.isEmpty()) {
+                                competitions.add(match.competition);
+                            }
+                            processedFileNames.add(file.getName());
                         }
                     }
+                } catch (Exception e) {
+                    Log.e("DataShowing", "Error loading file: " + file.getName(), e);
                 }
-            } catch (Exception e) {
-                Log.e("DataShowing", "Error loading file: " + file.getName(), e);
             }
         }
     }
 
     private void setupDashboard() {
         // Setup Search/Autocomplete for team selection
+        // (starts empty; reloadData() fills it with the team numbers it finds)
         AutoCompleteTextView searchView = findViewById(R.id.team_search_view);
-        ArrayAdapter<String> teamAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(teamNumbers));
+        teamAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, new ArrayList<>());
         searchView.setAdapter(teamAdapter);
 
         // Setup Match History List

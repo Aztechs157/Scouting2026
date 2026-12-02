@@ -209,27 +209,46 @@ public class activityAfterMatch extends AppCompatActivity {
                 String fileName = "match_scouting_"+ competitionLocation + "_" + teamNumber + "_" + matchNumber + ".csv";
                 Log.d("File Name: ", fileName);
 
+                // Each copy gets its own try, so one failing can't hide that the other worked.
+                boolean savedToApp = false;
+                boolean savedToPublic = false;
+
+                // 1. App-specific folder: Android/data/com.example.roboticsscoutingmatchapp/files/Documents
+                //    The app can always read and write here, on every Android version, with no permission.
+                //    The Data Hub reads this folder, and "Import CSVs" copies other tablets' files into it.
                 try {
-                    File file = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), fileName);
-                    if (!file.exists()) {
-                        file.createNewFile();
+                    File appDocDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+                    if (appDocDir != null) {
+                        appDocDir.mkdirs();
+                        saveCsvToFile(new File(appDocDir, fileName),
+                                preMatchSaveString, autoSaveString, teleOpSaveString, postMatchInfo);
+                        savedToApp = true;
                     }
-
-                    FileWriter fw = new FileWriter(file.getAbsoluteFile());
-                    BufferedWriter bw = new BufferedWriter(fw);
-
-                    // Final write: Pre + Auto + Tele + Post = 29 columns on one line
-                    bw.write(preMatchSaveString);
-                    bw.write(autoSaveString);
-                    bw.write(teleOpSaveString);
-                    bw.write(postMatchInfo);
-                    bw.flush();
-                    bw.close();
-                    Toast.makeText(this, "File " + fileName + " Saved", Toast.LENGTH_SHORT).show();
                 } catch (IOException e) {
                     // Log.getStackTraceString(e) only *returns* a String; it never printed anything.
                     // Log.e(tag, message, throwable) actually writes the error + stack trace to Logcat.
-                    Log.e("activityAfterMatch", "File save failed", e);
+                    Log.e("activityAfterMatch", "Save to app folder failed", e);
+                }
+
+                // 2. Public Documents folder (/storage/emulated/0/Documents)
+                //    The copy people find over USB and drag to the scouting laptop, or share to the hub tablet.
+                try {
+                    File publicDocDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+                    publicDocDir.mkdirs();
+                    saveCsvToFile(new File(publicDocDir, fileName),
+                            preMatchSaveString, autoSaveString, teleOpSaveString, postMatchInfo);
+                    savedToPublic = true;
+                } catch (IOException e) {
+                    Log.e("activityAfterMatch", "Save to public Documents failed", e);
+                }
+
+                if (savedToApp && savedToPublic) {
+                    Toast.makeText(this, "File " + fileName + " Saved", Toast.LENGTH_SHORT).show();
+                } else if (savedToApp || savedToPublic) {
+                    Toast.makeText(this, "File " + fileName + " Saved (only to "
+                            + (savedToApp ? "app folder" : "Documents") + ")", Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, "SAVE FAILED for " + fileName + ". Tell a lead!", Toast.LENGTH_LONG).show();
                 }
                 Intent i = new Intent(this, ActivityCompetitionSelection.class);
                 i.putExtra("scoutName", scoutName);
@@ -241,5 +260,21 @@ public class activityAfterMatch extends AppCompatActivity {
                 unfilledMessage.show();
             }
         });
+    }
+
+    /**
+     * Writes one match as a single CSV line: Pre + Auto + Tele + Post = 29 columns.
+     * Overwrites the file if it already exists (re-scouting the same team/match replaces it).
+     * (The original NERD commit called this method but never defined it, so it didn't compile.)
+     */
+    private void saveCsvToFile(File file, String preMatch, String auto, String teleOp, String postMatch)
+            throws IOException {
+        // try-with-resources closes (and flushes) the writer even if a write throws
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(file, false))) {
+            bw.write(preMatch);
+            bw.write(auto);
+            bw.write(teleOp);
+            bw.write(postMatch);
+        }
     }
 }

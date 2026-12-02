@@ -5,6 +5,8 @@
     <!-- Needed to read CSVs in shared Documents on Android 12 and older (ignored on 13+) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- No "All files access" (MANAGE_EXTERNAL_STORAGE) needed: CSVs from other tablets come in through
+         the system file picker (Data Hub > Import CSVs), which grants access one file at a time. -->
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

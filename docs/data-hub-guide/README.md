@@ -18,7 +18,7 @@ rebuilt2026
              └─ hub/04-data-hub-team-lookup   Read every CSV, search a team, show averages + match list
                  └─ hub/05-trend-chart   Add the MPAndroidChart library and a line chart
                      └─ hub/06-leaderboard   Bar chart of top teams, filters and paging
-                         └─ hub/07-shared-storage   Save/read CSVs so tablets can share files (NERD fix)
+                         └─ hub/07-shared-storage   Import other tablets' CSVs with the file picker (NERD fix)
 ```
 
 | Step | Guide | What you'll learn |
@@ -29,7 +29,7 @@ rebuilt2026
 | 4 | [04-data-hub-team-lookup.md](04-data-hub-team-lookup.md) | File I/O, `RecyclerView` + adapters, dialogs |
 | 5 | [05-trend-chart.md](05-trend-chart.md) | Adding a Gradle dependency, drawing a `LineChart` |
 | 6 | [06-leaderboard.md](06-leaderboard.md) | Grouping + averaging with streams, `Spinner`s, pagination |
-| 7 | [07-shared-storage.md](07-shared-storage.md) | Android scoped storage and why sharing files between tablets is hard |
+| 7 | [07-shared-storage.md](07-shared-storage.md) | Scoped storage, why the first NERD fix failed, and importing with the file picker (SAF) |
 
 ## How to use this guide
 
