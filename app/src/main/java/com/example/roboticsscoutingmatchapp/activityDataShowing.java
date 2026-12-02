@@ -3,8 +3,12 @@ package com.example.roboticsscoutingmatchapp;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
+import android.widget.Button;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -25,6 +29,7 @@ import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
+import com.github.mikephil.charting.formatter.DefaultValueFormatter;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -32,6 +37,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,18 +46,27 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The Data Hub: reads every match file on the tablet and shows the top 5 teams, plus one
- * team's averages, scoring trend and matches.
+ * The Data Hub: reads every match file on the tablet and shows a leaderboard of teams, plus
+ * one team's averages, scoring trend and matches.
  */
 public class activityDataShowing extends AppCompatActivity {
 
     private final List<MatchData> allMatches = new ArrayList<>(); // every match we could read
     private final Set<String> teamNumbers = new TreeSet<>();      // each team once, sorted
+    private final Set<String> competitions = new TreeSet<>();     // each competition once, sorted
+
+    // The leaderboard's dropdown choices. "All Competitions" means don't filter.
+    private static final String ALL_COMPETITIONS = "All Competitions";
+    private static final String[] METRICS = {"Total Score", "Auto Fuel", "TeleOp Fuel", "Fuel Passed", "Climb Points"};
+    private static final int PAGE_SIZE = 5; // teams per leaderboard page
 
     private TextView avgAutoText, avgTeleopText, avgPassingText, climbRateText;
     private MatchHistoryAdapter historyAdapter;
     private LineChart scoringChart;
     private HorizontalBarChart leaderboardChart;
+    private Spinner metricSpinner, compSpinner;
+    private TextView pageText;
+    private int leaderboardPage = 0; // 0 = ranks 1-5, 1 = ranks 6-10, ...
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,6 +115,7 @@ public class activityDataShowing extends AppCompatActivity {
 
                 allMatches.add(match);
                 teamNumbers.add(match.teamNum);
+                competitions.add(match.competition);
             } catch (Exception e) {
                 // One bad file shouldn't stop the rest from loading
                 Log.e("DataShowing", "Error loading file: " + file.getName(), e);
@@ -165,17 +181,90 @@ public class activityDataShowing extends AppCompatActivity {
         teamAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         teamAxis.setDrawGridLines(false);
         teamAxis.setGranularity(1f);
+
+        // The two dropdowns
+        metricSpinner = findViewById(R.id.leaderboard_metric_spinner);
+        fillSpinner(metricSpinner, Arrays.asList(METRICS));
+
+        compSpinner = findViewById(R.id.comp_filter_spinner);
+        List<String> compChoices = new ArrayList<>();
+        compChoices.add(ALL_COMPETITIONS);
+        compChoices.addAll(competitions);
+        fillSpinner(compSpinner, compChoices);
+
+        // Picking anything in either dropdown starts over at rank 1 and redraws
+        AdapterView.OnItemSelectedListener onFilterChanged = new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                leaderboardPage = 0;
+                showLeaderboard();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        };
+        metricSpinner.setOnItemSelectedListener(onFilterChanged);
+        compSpinner.setOnItemSelectedListener(onFilterChanged);
+
+        // Paging
+        pageText = findViewById(R.id.leaderboard_page_text);
+        Button prevButton = findViewById(R.id.prev_leaderboard_button);
+        Button nextButton = findViewById(R.id.next_leaderboard_button);
+        prevButton.setOnClickListener(v -> {
+            if (leaderboardPage > 0) {
+                leaderboardPage--;
+                showLeaderboard();
+            }
+        });
+        nextButton.setOnClickListener(v -> {
+            leaderboardPage++;
+            showLeaderboard(); // steps back again if there is no next page
+        });
     }
 
     /**
-     * Averages every team's total score and draws the 5 best, #1 at the top.
+     * Puts a list of choices into a dropdown, using Android's built-in row layouts.
+     */
+    private void fillSpinner(Spinner spinner, List<String> choices) {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, choices);       // the closed dropdown
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item); // the open list
+        spinner.setAdapter(adapter);
+    }
+
+    /**
+     * One match's value for the stat chosen in the metric dropdown.
+     */
+    private double metricValue(MatchData m, String metric) {
+        switch (metric) {
+            case "Auto Fuel":
+                return m.getCalculatedAutoScoredWhole();
+            case "TeleOp Fuel":
+                return m.getCalculatedTeleopScoredWhole();
+            case "Fuel Passed":
+                return m.autoPassed + m.teleopPassed;
+            case "Climb Points":
+                return m.getClimbPoints();
+            default: // "Total Score"
+                return m.getTotalScore();
+        }
+    }
+
+    /**
+     * Averages every team's value for the chosen stat and competition, and draws one page
+     * of PAGE_SIZE teams, best at the top.
      */
     private void showLeaderboard() {
-        // 1. Add up each team's total score, and count its matches
+        String metric = (String) metricSpinner.getSelectedItem();
+        String comp = (String) compSpinner.getSelectedItem();
+
+        // 1. Add up each team's value for the chosen stat, and count its matches
         Map<String, Double> scoreSums = new HashMap<>();
         Map<String, Integer> matchCounts = new HashMap<>();
         for (MatchData m : allMatches) {
-            scoreSums.put(m.teamNum, scoreSums.getOrDefault(m.teamNum, 0.0) + m.getTotalScore());
+            if (!comp.equals(ALL_COMPETITIONS) && !comp.equals(m.competition)) continue; // other competition
+            scoreSums.put(m.teamNum, scoreSums.getOrDefault(m.teamNum, 0.0) + metricValue(m, metric));
             matchCounts.put(m.teamNum, matchCounts.getOrDefault(m.teamNum, 0) + 1);
         }
 
@@ -188,24 +277,36 @@ public class activityDataShowing extends AppCompatActivity {
         // 3. Sort the teams, highest average first
         List<String> ranked = new ArrayList<>(averages.keySet());
         ranked.sort((a, b) -> Double.compare(averages.get(b), averages.get(a)));
-        if (ranked.isEmpty()) return; // no matches: the chart keeps showing its "no data" text
-
-        // 4. Keep the top 5 (or fewer, if there aren't 5 teams yet)
-        List<String> top = ranked.subList(0, Math.min(5, ranked.size()));
-
-        // 5. One bar per team. A HorizontalBarChart draws bar 0 at the BOTTOM,
-        //    so add them from last place up to first place to put #1 on top.
-        List<BarEntry> bars = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (int i = top.size() - 1; i >= 0; i--) {
-            String team = top.get(i);
-            bars.add(new BarEntry(bars.size(), averages.get(team).floatValue()));
-            labels.add("#" + (i + 1) + " Team " + team);
+        if (ranked.isEmpty()) {
+            leaderboardChart.clear(); // shows the "no data" text
+            pageText.setText("No data");
+            return;
         }
 
-        BarDataSet barSet = new BarDataSet(bars, "Average Total Score");
+        // 4. Cut out this page: ranks start+1 to end
+        int start = leaderboardPage * PAGE_SIZE;
+        if (start >= ranked.size()) { // pressed Next on the last page
+            leaderboardPage--;        // undo it; the chart still shows the last page
+            return;
+        }
+        int end = Math.min(start + PAGE_SIZE, ranked.size());
+        List<String> page = ranked.subList(start, end);
+        pageText.setText(String.format(Locale.getDefault(), "Rank %d-%d of %d", start + 1, end, ranked.size()));
+
+        // 5. One bar per team. A HorizontalBarChart draws bar 0 at the BOTTOM,
+        //    so add them from last place up to first place to put the best on top.
+        List<BarEntry> bars = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = page.size() - 1; i >= 0; i--) {
+            String team = page.get(i);
+            bars.add(new BarEntry(bars.size(), averages.get(team).floatValue()));
+            labels.add("#" + (start + i + 1) + " Team " + team);
+        }
+
+        BarDataSet barSet = new BarDataSet(bars, metric);
         barSet.setColor(ContextCompat.getColor(this, R.color.aztech_blue));
         barSet.setValueTextSize(12f);
+        barSet.setValueFormatter(new DefaultValueFormatter(1)); // always 1 decimal: 6.0, not 6.00
 
         leaderboardChart.setData(new BarData(barSet));
         leaderboardChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
