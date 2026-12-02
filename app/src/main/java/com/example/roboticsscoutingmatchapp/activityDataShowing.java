@@ -1,7 +1,10 @@
 package com.example.roboticsscoutingmatchapp;
 
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
@@ -10,8 +13,11 @@ import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -35,7 +41,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -69,6 +79,10 @@ public class activityDataShowing extends AppCompatActivity {
     private TextView pageText;
     private int leaderboardPage = 0; // 0 = ranks 1-5, 1 = ranks 6-10, ...
 
+    // Opens the system file picker. When the user is done, it calls importFiles with what they picked.
+    private final ActivityResultLauncher<String[]> filePicker =
+            registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), this::importFiles);
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -89,6 +103,10 @@ public class activityDataShowing extends AppCompatActivity {
 
         TextView matchCountText = findViewById(R.id.match_count_text);
         matchCountText.setText(allMatches.size() + " matches loaded");
+
+        // "*/*" = any type of file. Tablets label .csv files inconsistently, so importFiles checks names instead.
+        Button importButton = findViewById(R.id.import_button);
+        importButton.setOnClickListener(v -> filePicker.launch(new String[]{"*/*"}));
 
         setupTeamSearch();
         setupMatchList();
@@ -142,6 +160,72 @@ public class activityDataShowing extends AppCompatActivity {
             // One bad file shouldn't stop the rest from loading
             Log.e("DataShowing", "Error loading file: " + file.getName(), e);
             return false;
+        }
+    }
+
+    /**
+     * Copies the match files the user picked into the app's own folder, then reloads the screen.
+     */
+    private void importFiles(List<Uri> pickedFiles) {
+        if (pickedFiles.isEmpty()) return; // the user backed out of the picker
+
+        File appFolder = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+        if (appFolder == null) {
+            Toast.makeText(this, "Storage isn't available right now", Toast.LENGTH_LONG).show();
+            return;
+        }
+        appFolder.mkdirs();
+
+        int imported = 0;
+        int skipped = 0;
+        for (Uri uri : pickedFiles) {
+            String name = getFileName(uri);
+            if (name == null || !name.startsWith("match_scouting_") || !name.endsWith(".csv")) {
+                skipped++; // not one of our match files
+                continue;
+            }
+            try {
+                copyToFile(uri, new File(appFolder, name)); // same name = same match, so it replaces the old copy
+                imported++;
+            } catch (IOException e) {
+                Log.e("DataShowing", "Import failed: " + name, e);
+                skipped++;
+            }
+        }
+
+        String message = "Imported " + imported + " match file(s)";
+        if (skipped > 0) message += ", skipped " + skipped;
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+
+        if (imported > 0) recreate(); // restart this screen so onCreate loads everything again
+    }
+
+    /**
+     * Asks Android for the name of a file the user picked, e.g. "match_scouting_NERD_157_3.csv".
+     */
+    private String getFileName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                return cursor.getString(0); // column 0 is the one we asked for: DISPLAY_NAME
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Copies a picked file, byte for byte, into a file of our own.
+     */
+    private void copyToFile(Uri source, File target) throws IOException {
+        InputStream opened = getContentResolver().openInputStream(source);
+        if (opened == null) throw new IOException("Couldn't open " + source);
+
+        try (InputStream in = opened; OutputStream out = new FileOutputStream(target)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = in.read(buffer)) != -1) { // read() returns -1 at the end of the file
+                out.write(buffer, 0, count);
+            }
         }
     }
 
