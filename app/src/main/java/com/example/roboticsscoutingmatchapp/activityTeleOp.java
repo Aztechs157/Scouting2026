@@ -248,11 +248,13 @@ public class activityTeleOp extends AppCompatActivity {
                 FSField.setText("0");
             if(u.getData(FPField).isEmpty())
                 FPField.setText("0");
+            // One if/else-if chain: the first missing field wins, and the else{} below
+            // (which moves on to the next screen) only runs when *every* check passed.
             if ((u.getData(accuracyGroup).isEmpty()))
                 response = "Please give accuracy";
-            if ((u.getData(accuracyRadioGroup).isEmpty()))
+            else if ((u.getData(accuracyRadioGroup).isEmpty()))
                 response = "Please give accuracy position";
-            if(u.getData(parkRadioGroup).isEmpty())
+            else if(u.getData(parkRadioGroup).isEmpty())
                 response = "Please select an endgame position";
             else if(u.getData(endgameTimeGroup).isEmpty())
                 response = "Please select park time";
