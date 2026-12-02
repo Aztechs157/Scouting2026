@@ -72,7 +72,7 @@ saveButton.setOnClickListener((l) -> {
 });
 ```
 
-**Find the bug before you read on.** Pretend the scout filled in everything except accuracy, then trace which lines run.
+**Find the bug before we show you how to fix it.** Pretend the scout filled in everything except accuracy, then trace which lines run.
 
 Here is what happens:
 
