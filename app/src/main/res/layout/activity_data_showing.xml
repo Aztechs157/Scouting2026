@@ -24,7 +24,7 @@
             android:text="0 matches loaded"
             android:textSize="16sp" />
 
-        <!-- The top 5 teams by average total score, as a sideways bar chart -->
+        <!-- Teams ranked by their average for one stat, 5 at a time, as a sideways bar chart -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,16 +42,69 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Top 5 Teams (average total score)"
+                    android:text="Leaderboard (team averages)"
                     android:textColor="@color/aztech_blue"
                     android:textSize="20sp"
                     android:textStyle="bold" />
+
+                <!-- What to rank by, and which competition's matches to count -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Spinner
+                        android:id="@+id/leaderboard_metric_spinner"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="48dp" />
+
+                    <Spinner
+                        android:id="@+id/comp_filter_spinner"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:minHeight="48dp" />
+                </LinearLayout>
 
                 <com.github.mikephil.charting.charts.HorizontalBarChart
                     android:id="@+id/leaderboard_bar_chart"
                     android:layout_width="match_parent"
                     android:layout_height="250dp"
                     android:layout_marginTop="8dp" />
+
+                <!-- Paging: 5 teams at a time -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/prev_leaderboard_button"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Prev" />
+
+                    <TextView
+                        android:id="@+id/leaderboard_page_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="16dp"
+                        android:text="Rank 1-5"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/next_leaderboard_button"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Next" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
