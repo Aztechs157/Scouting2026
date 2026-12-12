@@ -35,7 +35,7 @@ public class activityAfterMatch extends AppCompatActivity {
             return insets;
         }); // Default code end
 
-        U u = new U(); // defines new utilities object to be used
+        ScoutingApp scoutingApp = new ScoutingApp(); // defines new utilities object to be used
 
         // *---Defines all the components on the current page as variables---*
 
@@ -88,32 +88,32 @@ public class activityAfterMatch extends AppCompatActivity {
         if(!postMatchSaveString.isEmpty()){ // Sets all the components to the values within the savestring
             // Coral floor pickup able | Coral Source pickup able | Defense received |
             // Stop reason | team rank among alliance | other comments questions or concerns ||
-            overBump.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString))); // Sets the value to the parsed value in the savestring
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString); // removes the value from the savestring
+            overBump.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString))); // Sets the value to the parsed value in the savestring
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString); // removes the value from the savestring
             // So on an so forth
-            underTrench.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString)));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
-            playedDefense.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString)));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
-            collectedFuel.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString)));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
-            passedFuel.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString)));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
-            inactive.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString)));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
-            other.setChecked(Boolean.parseBoolean(u.untilNextComma(postMatchSaveString)));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
+            underTrench.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString)));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
+            playedDefense.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString)));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
+            collectedFuel.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString)));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
+            passedFuel.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString)));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
+            inactive.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString)));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
+            other.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(postMatchSaveString)));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
 
-            if(u.untilNextComma(postMatchSaveString).equals("No Defense")){
+            if(scoutingApp.untilNextComma(postMatchSaveString).equals("No Defense")){
                 noDefenseButton.toggle();
-            }else if(u.untilNextComma(postMatchSaveString).equals("Light Defense")){
+            }else if(scoutingApp.untilNextComma(postMatchSaveString).equals("Light Defense")){
                 lightDefenseButton.toggle();
-            }else if(u.untilNextComma(postMatchSaveString).equals("Heavy Defense")){
+            }else if(scoutingApp.untilNextComma(postMatchSaveString).equals("Heavy Defense")){
                 heavyDefenseButton.toggle();
             }
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
 
-            String stopReasonString = u.untilNextComma(postMatchSaveString);
+            String stopReasonString = scoutingApp.untilNextComma(postMatchSaveString);
             switch (stopReasonString) {
                 case "Died":
                     diedButton.toggle();
@@ -131,9 +131,9 @@ public class activityAfterMatch extends AppCompatActivity {
                     notStoppedButton.toggle();
                     break;
             }
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
 
-            String teamRank = u.untilNextComma(postMatchSaveString);
+            String teamRank = scoutingApp.untilNextComma(postMatchSaveString);
             switch(teamRank){
                 case "Rank 1":
                     rank1Button.toggle();
@@ -145,10 +145,10 @@ public class activityAfterMatch extends AppCompatActivity {
                     rank3Button.toggle();
                     break;
             }
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
 
-            finalText.setText(u.untilNextComma(postMatchSaveString));
-            postMatchSaveString = u.nextCommaOn(postMatchSaveString);
+            finalText.setText(scoutingApp.untilNextComma(postMatchSaveString));
+            postMatchSaveString = scoutingApp.nextCommaOn(postMatchSaveString);
         }
 
         backButton.setOnClickListener((l)->{ // Sets current savestring to current values of components
@@ -157,17 +157,17 @@ public class activityAfterMatch extends AppCompatActivity {
             // Stop reason | team rank among alliance | other comments questions or concerns ||
             String afterMatchInfo = "";
 
-            afterMatchInfo += u.getData(underTrench) + ",";
-            afterMatchInfo += u.getData(overBump) + ",";
-            afterMatchInfo += u.getData(playedDefense) + ",";
-            afterMatchInfo += u.getData(collectedFuel) + ",";
-            afterMatchInfo += u.getData(passedFuel) + ",";
-            afterMatchInfo += u.getData(inactive) + ",";
-            afterMatchInfo += u.getData(other) + ",";
-            afterMatchInfo += u.getData(defenseReceivedGroup) + ",";
-            afterMatchInfo += u.getData(stopReasonGroup) + ",";
-            afterMatchInfo += u.getData(rankGroup) + ",";
-            afterMatchInfo += u.stripText(finalText.getText().toString(), U.DELIMITER) + ",";
+            afterMatchInfo += scoutingApp.getData(overBump) + ",";
+            afterMatchInfo += scoutingApp.getData(underTrench) + ",";
+            afterMatchInfo += scoutingApp.getData(playedDefense) + ",";
+            afterMatchInfo += scoutingApp.getData(collectedFuel) + ",";
+            afterMatchInfo += scoutingApp.getData(passedFuel) + ",";
+            afterMatchInfo += scoutingApp.getData(inactive) + ",";
+            afterMatchInfo += scoutingApp.getData(other) + ",";
+            afterMatchInfo += scoutingApp.getData(defenseReceivedGroup) + ",";
+            afterMatchInfo += scoutingApp.getData(stopReasonGroup) + ",";
+            afterMatchInfo += scoutingApp.getData(rankGroup) + ",";
+            afterMatchInfo += scoutingApp.stripText(finalText.getText().toString(), ScoutingApp.DELIMITER) + ",";
 
             Intent i = new Intent(this, activityTeleOp.class);
             i.putExtra("preMatch", preMatchSaveString);
@@ -181,35 +181,35 @@ public class activityAfterMatch extends AppCompatActivity {
         saveButton.setOnClickListener((l)->{ // Sets current savestring to current component values
             // Checks that components that need to be filled in are filled in
             String response = "";
-            if(u.getData(defenseReceivedGroup).isEmpty()) // If a component is not filled in
+            if(scoutingApp.getData(defenseReceivedGroup).isEmpty()) // If a component is not filled in
                 response = "Please fill in defense received"; // Sets the toast message to error message
-            else if(u.getData(rankGroup).isEmpty())
+            else if(scoutingApp.getData(rankGroup).isEmpty())
                 response = "Please fill in rank";
-            else if(u.getData(stopReasonGroup).isEmpty())
+            else if(scoutingApp.getData(stopReasonGroup).isEmpty())
                 response = "Please fill in stop reason";
             else{ // If nothing is wrong, keep filling everything in
                 // Coral floor pickup able | Coral Source pickup able | Defense received |
                 // Stop reason | team rank among alliance | other comments questions or concerns ||
                 String postMatchInfo = "";
-                postMatchInfo += u.getData(overBump) + ",";
-                postMatchInfo += u.getData(underTrench) + ",";
-                postMatchInfo += u.getData(playedDefense) + ",";
-                postMatchInfo += u.getData(collectedFuel) + ",";
-                postMatchInfo += u.getData(passedFuel) + ",";
-                postMatchInfo += u.getData(inactive) + ",";
-                postMatchInfo += u.getData(other) + ",";
-                postMatchInfo += u.getData(defenseReceivedGroup) + ",";
-                postMatchInfo += u.getData(stopReasonGroup) + ",";
-                postMatchInfo += u.getData(rankGroup) + ",";
-                postMatchInfo += u.stripText(u.getData(finalText), u.DELIMITER) + ",";
+                postMatchInfo += scoutingApp.getData(overBump) + ",";
+                postMatchInfo += scoutingApp.getData(underTrench) + ",";
+                postMatchInfo += scoutingApp.getData(playedDefense) + ",";
+                postMatchInfo += scoutingApp.getData(collectedFuel) + ",";
+                postMatchInfo += scoutingApp.getData(passedFuel) + ",";
+                postMatchInfo += scoutingApp.getData(inactive) + ",";
+                postMatchInfo += scoutingApp.getData(other) + ",";
+                postMatchInfo += scoutingApp.getData(defenseReceivedGroup) + ",";
+                postMatchInfo += scoutingApp.getData(stopReasonGroup) + ",";
+                postMatchInfo += scoutingApp.getData(rankGroup) + ",";
+                postMatchInfo += scoutingApp.stripText(scoutingApp.getData(finalText), scoutingApp.DELIMITER) + ",";
 
                 // Competition Location | Save Version | Scout Name | Team # | Team Color |
                 // Match Number | Preloaded coral ||
                 // Filename format: "match_scouting_" + [team_number] + [match number]
-                String teamNumber = u.untilNextComma(u.nextCommaOn(u.nextCommaOn(u.nextCommaOn(preMatchSaveString))));
-                String matchNumber = u.untilNextComma(u.nextCommaOn(u.nextCommaOn(u.nextCommaOn(u.nextCommaOn(u.nextCommaOn(preMatchSaveString))))));
-                String competitionLocation = u.untilNextComma(preMatchSaveString);
-                String scoutName = u.untilNextComma(u.nextCommaOn(u.nextCommaOn(preMatchSaveString)));
+                String teamNumber = scoutingApp.untilNextComma(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(preMatchSaveString))));
+                String matchNumber = scoutingApp.untilNextComma(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(preMatchSaveString))))));
+                String competitionLocation = scoutingApp.untilNextComma(preMatchSaveString);
+                String scoutName = scoutingApp.untilNextComma(scoutingApp.nextCommaOn(scoutingApp.nextCommaOn(preMatchSaveString)));
                 String fileName = "match_scouting_"+ competitionLocation + "_" + teamNumber + "_" + matchNumber + ".csv";
                 Log.d("File Name: ", fileName);
 

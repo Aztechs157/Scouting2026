@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 
@@ -37,7 +36,7 @@ public class ActivityCompetitionSelection extends AppCompatActivity {
             return insets;
         });
 
-        U u = new U();
+        ScoutingApp scoutingApp = new ScoutingApp();
         RadioGroup competitionRadioGroup = findViewById(R.id.competition_radio_group);
 //        RadioButton wpiButton = findViewById(R.id.comp_wpi_button);
 //        RadioButton uvmButton = findViewById(R.id.comp_uvm_button);
@@ -83,10 +82,10 @@ public class ActivityCompetitionSelection extends AppCompatActivity {
                 }
             }
             if (!dateAndMatchString.isEmpty()) {
-                String fileDate = u.untilNextComma(dateAndMatchString);
+                String fileDate = scoutingApp.untilNextComma(dateAndMatchString);
                 if (fileDate.equals(currentDate)) {
                     Intent i = new Intent(this, activityPreMatch.class);
-                    i.putExtra("competition", u.nextCommaOn(dateAndMatchString));
+                    i.putExtra("competition", scoutingApp.nextCommaOn(dateAndMatchString));
                     i.putExtra("scoutName", scoutName);
                     this.startActivity(i);
                 }
@@ -96,10 +95,10 @@ public class ActivityCompetitionSelection extends AppCompatActivity {
         String finalCurrentDate = currentDate;
         saveButton.setOnClickListener((l)->{
             String response = "";
-            if(u.getData(competitionRadioGroup).isEmpty()){
+            if(scoutingApp.getData(competitionRadioGroup).isEmpty()){
                 response = "Please choose current competition to be scouting";
             }else{
-                String fileContents = finalCurrentDate + "," + u.getData(competitionRadioGroup);
+                String fileContents = finalCurrentDate + "," + scoutingApp.getData(competitionRadioGroup);
                 try(FileOutputStream fos = this.openFileOutput(FILENAME, Context.MODE_PRIVATE)){
                     fos.write(fileContents.getBytes());
                 } catch(FileNotFoundException e){
@@ -108,7 +107,7 @@ public class ActivityCompetitionSelection extends AppCompatActivity {
                     Log.e("IO Exception", e.toString());
                 }
                 Intent i = new Intent(this, activityPreMatch.class);
-                i.putExtra("competition", u.getData(competitionRadioGroup));
+                i.putExtra("competition", scoutingApp.getData(competitionRadioGroup));
                 i.putExtra("scoutName", scoutName);
                 this.startActivity(i);
             }

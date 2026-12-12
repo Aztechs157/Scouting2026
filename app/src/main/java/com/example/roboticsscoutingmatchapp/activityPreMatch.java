@@ -20,7 +20,7 @@ public class activityPreMatch extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Defines an object for the utility file because of weird compat with static methods
-        U u = new U();
+        ScoutingApp scoutingApp = new ScoutingApp();
 
         /*
          Checks for if there is any data sent over with the intent when switching to current
@@ -68,23 +68,23 @@ public class activityPreMatch extends AppCompatActivity {
         }
 
         if(!preMatchSaveString.isEmpty()){
-            competitionString = u.untilNextComma(preMatchSaveString);
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // remove competition
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // remove data version
-            scoutName.setText(u.untilNextComma(preMatchSaveString));
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // remove scout name
-            teamNumber.setText(u.untilNextComma(preMatchSaveString));
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // remove team number
-            if(u.untilNextComma(preMatchSaveString).equalsIgnoreCase("red")){
+            competitionString = scoutingApp.untilNextComma(preMatchSaveString);
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // remove competition
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // remove data version
+            scoutName.setText(scoutingApp.untilNextComma(preMatchSaveString));
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // remove scout name
+            teamNumber.setText(scoutingApp.untilNextComma(preMatchSaveString));
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // remove team number
+            if(scoutingApp.untilNextComma(preMatchSaveString).equalsIgnoreCase("red")){
                 teamColorRadioGroup.check(R.id.team_color_red);
             }else{
                 teamColorRadioGroup.check(R.id.team_color_blue);
             }
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // remove team color
-            matchNumber.setText(u.untilNextComma(preMatchSaveString));
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // remove match number
-            preloadedFuel.setChecked(Boolean.parseBoolean(u.untilNextComma(preMatchSaveString)));
-            preMatchSaveString = u.nextCommaOn(preMatchSaveString); // Remove Checked
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // remove team color
+            matchNumber.setText(scoutingApp.untilNextComma(preMatchSaveString));
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // remove match number
+            preloadedFuel.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(preMatchSaveString)));
+            preMatchSaveString = scoutingApp.nextCommaOn(preMatchSaveString); // Remove Checked
 
         }
 
@@ -98,25 +98,25 @@ public class activityPreMatch extends AppCompatActivity {
 //            findViewById(R.id.scroll_view);
             String response = "";
 
-            if(u.getData(scoutName).isEmpty()){
+            if(scoutingApp.getData(scoutName).isEmpty()){
                 response = getResources().getString(R.string.prompt_scout_name) + " " + getResources().getString(R.string.is_empty_identifier);
-            }else if(u.getData(matchNumber).isEmpty()){
+            }else if(scoutingApp.getData(matchNumber).isEmpty()){
                 response = getResources().getString(R.string.prompt_match_number) + " " + getResources().getString(R.string.is_empty_identifier);
-            }else if(u.getData(teamNumber).isEmpty()){
+            }else if(scoutingApp.getData(teamNumber).isEmpty()){
                 response = getResources().getString(R.string.prompt_team_number) + " " + getResources().getString(R.string.is_empty_identifier);
-            }else if(u.getData(teamColorRadioGroup).isEmpty()){
+            }else if(scoutingApp.getData(teamColorRadioGroup).isEmpty()){
                 response = "Please choose a team color";
             }else{
                 // Utilizes "savestrings"
                 Intent i = new Intent(this, activityAutonomous.class);
                 String preMatchInfo = "";
                 preMatchInfo += finalCompetitionString + ","; //TODO: Add competition
-                preMatchInfo += u.DATA_VERSION + ",";
-                preMatchInfo += u.stripText(u.getData(scoutName), u.DELIMITER_AND_WHITESPACE) + ",";
-                preMatchInfo += u.stripText(u.getData(teamNumber)) + ",";
-                preMatchInfo += u.stripText(u.getData(teamColorRadioGroup)) + ",";
-                preMatchInfo += u.stripText(u.getData(matchNumber)) + ",";
-                preMatchInfo += u.stripText(u.getData(preloadedFuel)) + ",";
+                preMatchInfo += scoutingApp.DATA_VERSION + ",";
+                preMatchInfo += scoutingApp.stripText(scoutingApp.getData(scoutName), scoutingApp.DELIMITER_AND_WHITESPACE) + ",";
+                preMatchInfo += scoutingApp.stripText(scoutingApp.getData(teamNumber)) + ",";
+                preMatchInfo += scoutingApp.stripText(scoutingApp.getData(teamColorRadioGroup)) + ",";
+                preMatchInfo += scoutingApp.stripText(scoutingApp.getData(matchNumber)) + ",";
+                preMatchInfo += scoutingApp.stripText(scoutingApp.getData(preloadedFuel)) + ",";
 
                 i.putExtra("preMatch", preMatchInfo);
                 i.putExtra("auto", autoSaveString);

@@ -2,13 +2,10 @@ package com.example.roboticsscoutingmatchapp;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.Toast;
@@ -18,6 +15,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import java.util.Arrays;
 
 public class activityAutonomous extends AppCompatActivity {
 
@@ -32,7 +31,7 @@ public class activityAutonomous extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
-        U u = new U();
+        ScoutingApp scoutingApp = new ScoutingApp();
 
         String preMatchSaveString, autoSaveString,
                 teleOpSaveString, postMatchSaveString;
@@ -107,55 +106,63 @@ public class activityAutonomous extends AppCompatActivity {
 
         CheckBox autoHang = findViewById(R.id.checkBox_auto_hang);
 
+        if(!autoSaveString.isEmpty()){
+            String positionString = scoutingApp.untilNextComma(autoSaveString);
+            int position = positionString.charAt(positionString.length() - 1); // Returns position number;
+            positionChoice.setSelection(position - 1);
+            autoSaveString = scoutingApp.nextCommaOn(autoSaveString); // remove position
+            FSField.setText(scoutingApp.untilNextComma(autoSaveString));
+            autoSaveString = scoutingApp.nextCommaOn(autoSaveString); //remove fuel scored
+            String accuracyString = scoutingApp.untilNextComma(autoSaveString);
+            int accuracy = Arrays.asList(getResources().getStringArray(R.array.accuracy_estimate)).indexOf(accuracyString);
+            accuracyChoice.setSelection(accuracy); //remove accuracy
+            FPField.setText(scoutingApp.untilNextComma(autoSaveString));
+            autoSaveString = scoutingApp.nextCommaOn(autoSaveString); // remove fuel passed
+            autoHang.setChecked(Boolean.parseBoolean(scoutingApp.untilNextComma(autoSaveString)));
+            autoSaveString = scoutingApp.nextCommaOn(autoSaveString); // Remove Auto Hang Checked
+        }
+
         Toast unfilledMessage = new Toast(this);
         unfilledMessage.setDuration(Toast.LENGTH_SHORT);
 
 
-        if(!autoSaveString.isEmpty()){
-            // Starting Position | Left starting Position | #ACL1 | #ACL2 | #ACL3 | #ACL4 |
-            // #SCL1 | #SCL2 | #SCL3 | #SCL4 | #Barge attempted | #barge scored |
-            // #processor attempted | #processor scored |#algae removed ||
-            String position = u.untilNextComma(autoSaveString);
-//            Log.d(position, position);
-            FSField.setText(u.untilNextComma(autoSaveString));
-            autoSaveString = u.nextCommaOn(autoSaveString);
-        }
 
-        FS1plus.setOnClickListener((l)->u.incrementText(FSField));
-        FS1minus.setOnClickListener((l)->u.incrementText(FSField, -1));
-        FS5plus.setOnClickListener((l)->u.incrementText(FSField, +5));
-        FS5minus.setOnClickListener((l)->u.incrementText(FSField, -5));
-        FS10plus.setOnClickListener((l)->u.incrementText(FSField, +10));
-        FS10minus.setOnClickListener((l)->u.incrementText(FSField, -10));
-        FS15plus.setOnClickListener((l)->u.incrementText(FSField, +15));
-        FS15minus.setOnClickListener((l)->u.incrementText(FSField, -15));
-        FS20plus.setOnClickListener((l)->u.incrementText(FSField, +20));
-        FS20minus.setOnClickListener((l)->u.incrementText(FSField, -20));
 
-        FP1plus.setOnClickListener((l)->u.incrementText(FPField));
-        FP1minus.setOnClickListener((l)->u.incrementText(FPField, -1));
-        FP5plus.setOnClickListener((l)->u.incrementText(FPField, +5));
-        FP5minus.setOnClickListener((l)->u.incrementText(FPField, -5));
-        FP10plus.setOnClickListener((l)->u.incrementText(FPField, +10));
-        FP10minus.setOnClickListener((l)->u.incrementText(FPField, -10));
-        FP15plus.setOnClickListener((l)->u.incrementText(FPField, +15));
-        FP15minus.setOnClickListener((l)->u.incrementText(FPField, -15));
-        FP20plus.setOnClickListener((l)->u.incrementText(FPField, +20));
-        FP20minus.setOnClickListener((l)->u.incrementText(FPField, -20));
+        FS1plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField));
+        FS1minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -1));
+        FS5plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +5));
+        FS5minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -5));
+        FS10plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +10));
+        FS10minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -10));
+        FS15plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +15));
+        FS15minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -15));
+        FS20plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +20));
+        FS20minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -20));
+
+        FP1plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField));
+        FP1minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -1));
+        FP5plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +5));
+        FP5minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -5));
+        FP10plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +10));
+        FP10minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -10));
+        FP15plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +15));
+        FP15minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -15));
+        FP20plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +20));
+        FP20minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -20));
         // Sets all the buttons to either increment or decrement their respective buttons.
         // Can be simplified. Not now.
 
         backButton.setOnClickListener((l)-> {
             String autoInfo = "";
-            autoInfo += ","; // Starting position # end
-            autoInfo += u.getData(positionChoice);
 
-            autoInfo += u.getData(FSField);
-            autoInfo += u.getData(accuracyChoice);
+            autoInfo += scoutingApp.getData(positionChoice);
 
-            autoInfo += u.getData(FPField);
+            autoInfo += scoutingApp.getData(FSField);
+            autoInfo += scoutingApp.getData(accuracyChoice);
 
-            autoInfo += u.getData(autoHang);
+            autoInfo += scoutingApp.getData(FPField);
+
+            autoInfo += scoutingApp.getData(autoHang);
             Intent i = new Intent(this, activityPreMatch.class);
             i.putExtra("preMatch", preMatchSaveString);
             i.putExtra("auto", autoInfo);
@@ -169,16 +176,15 @@ public class activityAutonomous extends AppCompatActivity {
             String response = "";
 
                 String autoInfo = "";
-                autoInfo += ","; // Starting position # end
 
-                autoInfo += u.getData(positionChoice) + ",";
+                autoInfo += scoutingApp.getData(positionChoice) + ",";
 
-                autoInfo += u.getData(FSField) + ",";
-                autoInfo += u.getData(accuracyChoice) + ",";
+                autoInfo += scoutingApp.getData(FSField) + ",";
+                autoInfo += scoutingApp.getData(accuracyChoice) + ",";
 
-                autoInfo += u.getData(FPField) + ",";
+                autoInfo += scoutingApp.getData(FPField) + ",";
 
-                autoInfo += u.getData(autoHang) + ",";
+                autoInfo += scoutingApp.getData(autoHang) + ",";
 
                 Intent i = new Intent(this, activityTeleOp.class);
                 i.putExtra("preMatch", preMatchSaveString);

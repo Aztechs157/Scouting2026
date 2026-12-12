@@ -14,6 +14,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.Arrays;
+
 public class activityTeleOp extends AppCompatActivity {
 
     @Override
@@ -27,7 +29,7 @@ public class activityTeleOp extends AppCompatActivity {
             return insets;
         });
 
-        U u = new U();
+        ScoutingApp scoutingApp = new ScoutingApp();
 
         String preMatchSaveString, autoSaveString,  // Gets all savestrings from wherever coming in from
                 teleOpSaveString, postMatchSaveString;
@@ -108,43 +110,54 @@ public class activityTeleOp extends AppCompatActivity {
         climbTimeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         climbTime.setAdapter(climbTimeAdapter);
 
+        if(!teleOpSaveString.isEmpty()){
+            FSField.setText(scoutingApp.untilNextComma(teleOpSaveString));
+            teleOpSaveString = scoutingApp.nextCommaOn(teleOpSaveString);
+            String accuracyString = scoutingApp.untilNextComma(teleOpSaveString);
+            int accuracy = Arrays.asList(getResources().getStringArray(R.array.accuracy_estimate)).indexOf(accuracyString);
+            accuracyChoice.setSelection(accuracy);
+            teleOpSaveString = scoutingApp.nextCommaOn(teleOpSaveString);
+            FPField.setText(scoutingApp.untilNextComma(teleOpSaveString));
+            teleOpSaveString = scoutingApp.nextCommaOn(teleOpSaveString); // remove team number
+            String climbstatString = scoutingApp.untilNextComma(teleOpSaveString);
+            int climbStat = Arrays.asList(getResources().getStringArray(R.array.climb_status_dropdown)).indexOf(climbstatString);
+            accuracyChoice.setSelection(climbStat);
+            teleOpSaveString = scoutingApp.nextCommaOn(teleOpSaveString);
+            String accuracyposString = scoutingApp.untilNextComma(teleOpSaveString);
+            int accuracyPos = Arrays.asList(getResources().getStringArray(R.array.accuracy_position)).indexOf(accuracyposString);
+            accuracyChoice.setSelection(accuracyPos);
+            teleOpSaveString = scoutingApp.nextCommaOn(teleOpSaveString);
+            String climbTimeString = scoutingApp.untilNextComma(teleOpSaveString);
+            int ClimbingTime = Arrays.asList(getResources().getStringArray(R.array.time_to_hang)).indexOf(climbTimeString);
+            accuracyChoice.setSelection(ClimbingTime);
+            teleOpSaveString = scoutingApp.nextCommaOn(teleOpSaveString);
+        }
+
         Toast unfilledMessage = new Toast(this);
         unfilledMessage.setDuration(Toast.LENGTH_SHORT);
 
-        // Setting all fields which have data
-        if(!teleOpSaveString.isEmpty()){
-            // #ACL1 | #ACL2 | #ACL3 | #ACL4 | # SCL1 | #SCL2 | #SCL3 | #SCL4 |
-            // #Attempted processor | #Scored Processor | #Attempted Barge | #Scored Barge |
-            // Park/Shallow/Deep | Time to hang | Algae Pickup | Coral Pickup ||
-            FSField.setText(u.untilNextComma(teleOpSaveString));
-            teleOpSaveString = u.nextCommaOn(teleOpSaveString);
-            FPField.setText(u.untilNextComma(teleOpSaveString));
-            teleOpSaveString = u.nextCommaOn(teleOpSaveString);
-
-        }
-
         // Setting increment and decrement listeners for all buttons
-        FS1plus.setOnClickListener((l)->u.incrementText(FSField));
-        FS1minus.setOnClickListener((l)->u.incrementText(FSField, -1));
-        FS5plus.setOnClickListener((l)->u.incrementText(FSField, +5));
-        FS5minus.setOnClickListener((l)->u.incrementText(FSField, -5));
-        FS10plus.setOnClickListener((l)->u.incrementText(FSField, +10));
-        FS10minus.setOnClickListener((l)->u.incrementText(FSField, -10));
-        FS15plus.setOnClickListener((l)->u.incrementText(FSField, +15));
-        FS15minus.setOnClickListener((l)->u.incrementText(FSField, -15));
-        FS20plus.setOnClickListener((l)->u.incrementText(FSField, +20));
-        FS20minus.setOnClickListener((l)->u.incrementText(FSField, -20));
+        FS1plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField));
+        FS1minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -1));
+        FS5plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +5));
+        FS5minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -5));
+        FS10plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +10));
+        FS10minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -10));
+        FS15plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +15));
+        FS15minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -15));
+        FS20plus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, +20));
+        FS20minus.setOnClickListener((l)-> scoutingApp.incrementText(FSField, -20));
 
-        FP1plus.setOnClickListener((l)->u.incrementText(FPField));
-        FP1minus.setOnClickListener((l)->u.incrementText(FPField, -1));
-        FP5plus.setOnClickListener((l)->u.incrementText(FPField, +5));
-        FP5minus.setOnClickListener((l)->u.incrementText(FPField, -5));
-        FP10plus.setOnClickListener((l)->u.incrementText(FPField, +10));
-        FP10minus.setOnClickListener((l)->u.incrementText(FPField, -10));
-        FP15plus.setOnClickListener((l)->u.incrementText(FPField, +15));
-        FP15minus.setOnClickListener((l)->u.incrementText(FPField, -15));
-        FP20plus.setOnClickListener((l)->u.incrementText(FPField, +20));
-        FP20minus.setOnClickListener((l)->u.incrementText(FPField, -20));
+        FP1plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField));
+        FP1minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -1));
+        FP5plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +5));
+        FP5minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -5));
+        FP10plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +10));
+        FP10minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -10));
+        FP15plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +15));
+        FP15minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -15));
+        FP20plus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, +20));
+        FP20minus.setOnClickListener((l)-> scoutingApp.incrementText(FPField, -20));
 
 
         // Back button, which sends data backwards even if it's unfilled
@@ -154,14 +167,14 @@ public class activityTeleOp extends AppCompatActivity {
             // #Attempted processor | #Scored Processor | #Attempted Barge | #Scored Barge |
             // Park/Shallow/Deep | Time to hang | Algae Pickup | Coral Pickup ||
 
-            teleOpInfo += u.getData(FSField) + ",";
-            teleOpInfo += u.getData(accuracyChoice) + ",";
+            teleOpInfo += scoutingApp.getData(FSField) + ",";
+            teleOpInfo += scoutingApp.getData(accuracyChoice) + ",";
 
-            teleOpInfo += u.getData(FPField) + ",";
+            teleOpInfo += scoutingApp.getData(FPField) + ",";
 
-            teleOpInfo += u.getData(climbStatus) + ",";
-            teleOpInfo += u.getData(accuracyPosition) + ",";
-            teleOpInfo += u.getData(climbTime) + ",";
+            teleOpInfo += scoutingApp.getData(climbStatus) + ",";
+            teleOpInfo += scoutingApp.getData(accuracyPosition) + ",";
+            teleOpInfo += scoutingApp.getData(climbTime) + ",";
 
             Intent i = new Intent(this, activityAutonomous.class);
             i.putExtra("preMatch", preMatchSaveString);
@@ -174,21 +187,21 @@ public class activityTeleOp extends AppCompatActivity {
 
         saveButton.setOnClickListener((l) -> {
             String response = "";
-            if (u.getData(FSField).isEmpty())
+            if (scoutingApp.getData(FSField).isEmpty())
                 FSField.setText("0");
-            if(u.getData(FPField).isEmpty())
+            if(scoutingApp.getData(FPField).isEmpty())
                 FPField.setText("0");
             else{
                 String teleOpInfo = "";
 
-                teleOpInfo += u.getData(FSField) + ",";
-                teleOpInfo += u.getData(accuracyChoice) + ",";
+                teleOpInfo += scoutingApp.getData(FSField) + ",";
+                teleOpInfo += scoutingApp.getData(accuracyChoice) + ",";
 
-                teleOpInfo += u.getData(FPField) + ",";
+                teleOpInfo += scoutingApp.getData(FPField) + ",";
 
-                teleOpInfo += u.getData(climbStatus) + ",";
-                teleOpInfo += u.getData(accuracyPosition) + ",";
-                teleOpInfo += u.getData(climbTime) + ",";
+                teleOpInfo += scoutingApp.getData(climbStatus) + ",";
+                teleOpInfo += scoutingApp.getData(accuracyPosition) + ",";
+                teleOpInfo += scoutingApp.getData(climbTime) + ",";
 
                 Intent i = new Intent(this, activityAfterMatch.class);
                 i.putExtra("preMatch", preMatchSaveString);

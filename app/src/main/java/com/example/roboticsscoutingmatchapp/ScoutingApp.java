@@ -1,7 +1,6 @@
 package com.example.roboticsscoutingmatchapp;
 
 
-import android.util.Log;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.RadioGroup;
@@ -9,15 +8,12 @@ import android.widget.RadioButton;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 
 
-public class U extends AppCompatActivity{
+public class ScoutingApp extends AppCompatActivity{
 
 
     public final int DATA_VERSION = 1;
