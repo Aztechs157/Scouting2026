@@ -14,3 +14,10 @@
 .cxx
 local.properties
 /.idea/studiobot.xml
+
+# Per-computer Android Studio settings: each person's Java location and emulator choice.
+# Committing these breaks other people's setup (e.g. a JDK that only exists on one PC).
+/.idea/gradle.xml
+/.idea/misc.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
